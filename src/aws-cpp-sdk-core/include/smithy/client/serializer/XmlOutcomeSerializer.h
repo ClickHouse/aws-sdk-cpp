@@ -53,8 +53,11 @@ namespace smithy
                         {{TracingUtils::SMITHY_METHOD_DIMENSION, requestName}, {TracingUtils::SMITHY_SERVICE_DIMENSION, serviceName}});
                 }
 
+                /// ClickHouse: the body is a stream that is only read from, and `tellp` of such a stream
+                /// does not say whether there is anything in it, so `peek` is asked instead, as in
+                /// `AWSProtocolClient.h`.
                 if (httpOutcome.GetResult()->GetResponseBody().good() &&
-                    httpOutcome.GetResult()->GetResponseBody().tellp() > 0)
+                    httpOutcome.GetResult()->GetResponseBody().peek() != std::char_traits<char>::eof())
                 {
                     return TracingUtils::MakeCallWithTiming<XmlOutcome>(
                         [&]() -> XmlOutcome {
